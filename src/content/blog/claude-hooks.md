@@ -43,12 +43,11 @@ heroImage: ''
 
 **객체 구성**
 
-|속성|필수|설명|
-|---|---|---|
-|`type`|o|지금은 "command" 하나 뿐|
-|`command`|o|실제 쉘에서 돌릴 명령 문자열|
-|`timeout`|x|초 단위. 기본 60초. 넘으면 강제 종료|
-
+| 속성 | 필수 | 설명 |
+| --- | --- | --- |
+| `type` | o | 지금은 "command" 하나 뿐 |
+| `command` | o | 실제 쉘에서 돌릴 명령 문자열 |
+| `timeout` | x | 초 단위. 기본 60초. 넘으면 강제 종료 |
 
 **matcher 속성 종류**
 
@@ -80,8 +79,10 @@ heroImage: ''
 3.디버깅 : `stdout/sterr` 가 Claude Code UI에 나오는데, 복잡하면 로그 파일에 쓰기.
 
 ### 예제
+
 **수정한 파일만 eslint 돌리기**
-```
+
+```plain
 // settings.json
 {
   "hooks": {
@@ -110,11 +111,16 @@ file=$(jq -r '.tool_input.file_path // empty')
 # 그 파일만 린트
 yarn eslint --fix "$file"
 ```
+
 - 실행 전 한 번만 실행
-```
+
+> 입력하는 이유 : 새로 스크립트 파일을 만들면 보안상 기본적으로 "읽기/쓰기" 권한만 주어지고 "실행" 권한은 빠져 있다. 이 상태에서 Claude Code 가 훅을 작동시키려 하면 `Permission denied (권한 거부)` 에러가 발생하며 스크립트가 멈춤.
+
+```plain
 #Claude Code 가 특정 시점에 코드 검사 스크립트(lint-changed.sh)를 자동으로 실행할 수 있도록 해당 파일에 실행 권한을 부여하는 터미널 명령이다.
 # chmod : 읽기, 스기, 실행 권한을 변경하겠다는 명령.
 # +x : 파일에 실행 권한을 추가하겠다는 의미.
 chmod +x .claude/hooks/lint-changed.sh
 ```
+
 - 효과 : ex. `foo.tsx` 수정 시 -> `fot.tsx` 만 린트. 2초 안쪽
