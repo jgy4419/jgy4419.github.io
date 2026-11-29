@@ -4,7 +4,7 @@ description: 프로젝트 규칙을 AI 한테 전달
 draft: false
 pubDate: 2026-11-16
 updatedDate: ''
-category: AI
+category: CLAUDE
 tags:
   - claude
   - ai
