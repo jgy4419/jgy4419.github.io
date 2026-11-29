@@ -124,3 +124,12 @@ chmod +x .claude/hooks/lint-changed.sh
 ```
 
 - 효과 : ex. `foo.tsx` 수정 시 -> `fot.tsx` 만 린트. 2초 안쪽
+
+### 정리
+
+- 이벤트마다 여러 hook 등록한다. ex. `PostToolUse` 시점에 걸어놓은 hook 순차적으로 모두 실행.
+- hook 은 sh 파일이나 쉘에 돌릴 수 있는 명령어을 인라인으로 넣어도 됨 ex1. `npm run build` ex2. `python3 .claude/hooks/check.py`모두 가능.
+- `exit 0`은 성공 (아무 일 없음, 다음으로 넘어 감)
+- `exit 2` 은 특별 신호
+- `exit 1, 3, ... 기타` 은 그냥 에러 알림
+-
