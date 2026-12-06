@@ -201,9 +201,7 @@ model: sonnet
 
 **사용 예시**
 
->  현재 @app/routes/video.py 파일 코드 리뷰 해주고, tts 처리하는 기능을 찾아줘 라고 명령
+> 현재 @app/routes/video.py 파일 코드 리뷰 해주고, tts 처리하는 기능을 찾아줘 라고 명령
+> 아래 이미지 처럼 subagent가 돌고 있는 것을 확인할 수 있음
 
 ![](/uploads/20261206-161524.webp)
-
-
-?
