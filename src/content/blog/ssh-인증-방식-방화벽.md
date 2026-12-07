@@ -61,7 +61,36 @@ heroImage: ''
 
 두 키는 수학적으로 연결되어 있으며, 공개키로 개인키를 역산하는 것은 현실적으로 매우 어렵도록 설계되어 있다.
 
-**내 pc 에 SSH Key 생성**
+3. SSH Key 인증과 비밀번호 인증 비교
+
+| 구분 | 비밀번호 인증 | SSH Key 인증 |
+| --- | --- | --- |
+| 인증 수단 | 비밀번호 | 개인키 소유 증명 |
+| 서버에 저장 | 계정 비밀번호 검증 정보 | 공개키 |
+| 보안성 | 비밀번호 강도에 영향 | 일반적으로 더 강력 |
+| 설정 난이도 | 쉬움 | 상대적으로 복잡 |
+| 운영 서버 | 제한적으로 사용 | 많이 사용 |
+
+- 추가로 개인키 자체에 암호를 설정할 수도 있다.
+- 이렇게 하면 개인키 파일이 유출되더라도 Passphrase 없이는 바로 사용하기 어려워진다.
+
+4. OTP (One-Time Password)
+
+> 서버 접속 시 `Authy` 와 같은 인증 앱에서 6자리 숫자를 입력하는 방식.
+> `ssh 접속 -> OTP 입력 요청 -> SSH Key 또는 비밀벊 인증 -> 인증성공` 과정을 거친다.
+
+- 이런 식으로 두 가지 이상의 인증 요소를 사용하는 방식을 `MFA(Multi-Factor Authenfication)` 즉, 다중 인증 방식이라고 한다.
+- OTP는 `TOTP`(시간 기반 일회용 비밀번호), `HOTP`(횟수 기반 일회용 비밀번호) 종류가 있다.
+
+### 내 pc에서 특정 Linux 서버에 접속하고 싶은 경우
+
+- 접속을 시도하는 pc(Client) : 개인키 보유
+- 접속을 받아주는 컴퓨터(Server) : 공개키 보유
+- 키가 생성되면 내 PC 에서는 `/Users/{계정 이름}/.ssh` 경로에 `id_ed25519, id_ed25519.pub` 파일이 생긴다. **(여기서 공개키만 Linux 서버로 전달)**
+- Linux 서버에는 `authorized_keys` 로 공개키만 등록한다.
+- 즉, 내 노트북에 개인키와 공개키가 모두 생성되고, 그중 공개키만 리눅스 서버에 전달.
+
+1. **내 pc 에 SSH Key 생성**
 
 > `ssh-keygen -t ed25519`
 
@@ -76,14 +105,28 @@ heroImage: ''
 ㄴ id_ed25519.pub #공개키
 ```
 
-**공개키를 서버에 등록**
+2. **공개키를 서버에 등록**
 
 > 서버의 사용자 계정에는 다음 경로가 있다.
 > `~/.ssh/authorized_keys` 이 파일에 내 공개키를 등록한다.
 
 - 이제 서버는 이 공개키를 통해 해당 개인키를 가진 사용자인지 확인할 수 있다.
+- 아래 명령어를 내 pc에서 실행을 시킨다.
 
-**SSH 접속 시 인증**
+```plain
+ssh-copy-id -i ~/.ssh/id_ed25519.pub test@192.168.0.100 # test는 계정명임
+```
+
+- 중요한 점은 `ssh-copy-id` 가 공개키를 서버의 아래 경로에 등록된다. (GPU 서버에서 별도로 SSH Key를 생성할 필요는 없음)
+
+```plain
+# 구조에 따라 다를 수 있지만 test라는 폴더 안의 .ssh 폴더 안에 생성된다 생각하면 됨
+/home/test/.ssh/authorized_keys
+```
+
+3. **내 노트북에서 GPU 서버 접속**
+
+- 이제 서버에 등록된 공개키와 내 노트북의 개인키를 이용해서 인증한다.
 
 ```plain
 ssh test@192.168.0.100
@@ -99,18 +142,44 @@ ssh test@192.168.0.100
 
 중요한 점은 개인키 자체가 서버로 전송되는 게 아니라는 것이다. 이게 SSH Key 인증의 핵심이다.
 
-3. SSH Key 인증과 비밀번호 인증 비교
+**SSH 서버의 인증 설정 관리 위치**
 
-| 구분 | 비밀번호 인증 | SSH Key 인증 |
-| --- | --- | --- |
-| 인증 수단 | 비밀번호 | 개인키 소유 증명 |
-| 서버에 저장 | 계정 비밀번호 검증 정보 | 공개키 |
-| 보안성 | 비밀번호 강도에 영향 | 일반적으로 더 강력 |
-| 설정 난이도 | 쉬움 | 상대적으로 복잡 |
-| 운영 서버 | 제한적으로 사용 | 많이 사용 |
+> Linux 서버에서 SSH 서버의 설정 파일은 `sudo vi /etc/ssh/sshd_config` 안에 있다.
+> 이 파일에서 SSH 접속 정책을 설정함
 
-- 추가로 개인키 자체에 암호를 설정할 수도 있다.
-- 이렇게 하면 개인키 파일이 유출되더라도 Passphrase 없이는 바로 사용하기 어려워진다.
+| 설정 | 의미 |
+| --- | --- |
+| Port | SSH 접속 포트 |
+| PermitRootLogin | root 계정의 SSH 접속 허용 여부 |
+| PasswordAuthentication | 비밀번호 인증 허용 여부 |
+| PubkeyAuthentication | 공개키 인증 허용 여부 |
+| AuthenticationMethods | 요구할 인증 방식 지정 |
+| AllowUsers | SSH 접속을 허용할 사용자 지정 |
+| MaxAuthTries | 인증 실패 허용 횟수 |
+
+- 예시로 아래처럼 설정이 가능하다.
+
+```plain
+Port 22 # 22번 포트로 SSH 접속
+PermitRootLogin no # root 계정의 직접 접속 차단
+PubkeyAuthentication yes # 공개키 인증 허용
+PasswordAuthentication no # 비밀번호 인증 차단
+AllowUsers test # test 계정만 허용
+
+# 아래는 OTP인증, Keyboard-interactive 인증 모두 요구하는 구성
+KbdInteractiveAuthentication yes
+AuthenticationMethods publickey,keyboard-interactive
+```
+
+**설정 주의사항**
+
+> SSH 설정 변경 시 기존 접속 세션을 절대 먼저 종료 x
+> 잘못 설정하면 서버에 접속하지 못하는 상황이 생길 수도 있다.
+
+- 설정 백업
+- 설정 문법 검사 : `sudo sshd -t`
+- 별도 터미널에서 새 접속 테스트
+- 정상 접속 확인 후 기존 세션 종료
 
 ### SSH 접속과 방화벽의 관계
 
@@ -208,6 +277,21 @@ public (active)
 - TCP : 연결을 관리하며 안정적인 데이터 전달을 중시한다. **(SSH는 TCP를 사용한다.)**
 - UDP : 연결 과정 없이 데이터를 전달하는 방식으로, 속도와 지연시간이 중요한 경우 사용
 
+**Rich Rules**
+
+> 단순히 포트만 허용하는 게 아니라 특정 IP에서만 접속할 수 있도록 제한하는 방법
+
+```plain
+# 특정 출발지 IP에서 TCP 22번 포트로 접근하는 것을 허용하는 규칙
+sudo firewall-cmd --permanent \
+  --add-rich-rule='rule family="ipv4" source address="192.168.0.10" port port="22" protocol="tcp" accept'
+```
+
+**Inbound / Outbound**
+
+- Inbound : 외부에서 서버로 들어오는 통신
+- Outbound : 서버에서 외부로 나가는 통신
+
 **특정 포트 허용하기**
 
 ```plain
@@ -304,3 +388,12 @@ sudo firewall-cmd --list-all
 ```plain
 Connection to 192.168.0.100 port 22 succeeded!
 ```
+
+**실제 회사 서버를 운영한다면 아래 주제들이 중요하다**
+
+1. `~/.ssh/config` : 여러 서버를 편리하게 관리하는 방법
+2. `sshd_config` : SSH 서버의 인증 및 접속 정책 설정
+3. `authorized_keys` : 여러 사용자의 공개키 관리
+4. `firewalld Zone` : public, trusted 등 Zone 의 실제 동작
+5. `rich rules` : 특정 IP만 SSH 접속 허용하기
+6. `fail2ban` : 반복적인 SSH 로그인 실패를 자동으로 차단하는 도구
