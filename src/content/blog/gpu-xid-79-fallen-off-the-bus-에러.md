@@ -1,5 +1,5 @@
 ---
-title: GPU Xid 79 "fallen off the bus 에러
+title: GPU Xid 79 "fallen off the bus" 에러
 description: 리눅스 서버 증설 도중에 발생한 에러 해결
 draft: false
 pubDate: 2026-12-16
@@ -13,6 +13,27 @@ heroImage: ''
 > 최근에 영상 서버를 추가 설치했다. 그런데 영상 생성을 시작하면 GPU 메모리카드가 PCIe 버스에서 떨어지는 증상이 발생함. `nvidia-smi` -> `Unable to determine the device handle for GPU0: Unknown Error / No devices were found` 라고 뜨는 문제
 
 **dmes 로그 (원인 확정)**
+
+- 실행한 명령어들
+
+```plain
+# ① GPU 상태 — 떨어졌으면 "Unable to determine the device handle / No devices were found"
+nvidia-smi
+
+# ② 커널이 GPU 하드웨어를 아직 보나 (PCI 레벨) — 여기 보이면 물리적으론 안 빠짐
+lspci | grep -i nvidia
+#   → 02:00.0 ... RTX 5090 ... (보임=물리 정상, 안 보임=카드가 전기적으로 사라짐)
+
+# ③ ★핵심: dmesg 에서 GPU 에러(Xid) 확인 — 원인이 여기 다 찍힘
+dmesg | grep -iE "nvrm|xid|fallen|gpu has fallen" | tail -40
+#   또는 실시간 감시(부하 주면서): dmesg -w | grep -iE "nvrm|xid|fallen"
+
+# ④ 드라이버 모듈 살아있나 (reload 로 복구 가능한지 판단용)
+lsmod | grep nvidia
+#   nvidia_drm 사용카운트가 -1 이면 비정상 → 모듈 reload 안 됨 → reboot 필요
+```
+
+- 로그
 
 ```plain
 NVRM: Xid (PCI:0000:02:00): 79, GPU has fallen off the bus.
