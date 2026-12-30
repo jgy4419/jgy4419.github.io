@@ -104,7 +104,7 @@ sudo firewall-cmd --add-port=4001/tcp --permanent && firewall-cmd --reload
 ### tcpdump 추가 내용
 
 ```plain
-tcpdump =ni any tcp port 4001 and host <웹서버IP> # 특정 출발지만
+tcpdump -ni any tcp port 4001 and host <웹서버IP> # 특정 출발지만
 tcpdump -ni eth0 'tcp port 4001 and tcp[tcpflags] & tcp-syn != 0' # SYN만
 tcpdump -ni any tcp port 4001 -w cap.pcap # 파일로 저장 -> Wireshark로 분석
 tcpdump -ni any tcp port 4001 -c 20 # 20개만 잡고 종료
